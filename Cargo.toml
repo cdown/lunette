@@ -4,10 +4,15 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Native Windows controls from safe Rust, with automatic layout, typed values and dark mode"
+documentation = "https://docs.rs/lunette"
 license = "MIT OR Apache-2.0"
 authors = ["Chris Down <chris@chrisdown.name>"]
 categories = ["gui", "os::windows-apis"]
 keywords = ["win32", "gui", "native", "windows", "ui"]
+
+[package.metadata.docs.rs]
+targets = ["x86_64-pc-windows-msvc", "i686-pc-windows-msvc"]
+all-features = true
 
 [dependencies]
 windows = { version = "0.62.2", features = [
