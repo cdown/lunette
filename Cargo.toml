@@ -1,0 +1,70 @@
+[package]
+name = "lunette"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Native Windows controls from safe Rust, with automatic layout, typed values and dark mode"
+license = "MIT OR Apache-2.0"
+authors = ["Chris Down <chris@chrisdown.name>"]
+categories = ["gui", "os::windows-apis"]
+keywords = ["win32", "gui", "native", "windows", "ui"]
+
+[dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Registry",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Power",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+# Enable in dev-dependencies for the UI test harness.
+testing = [
+    "windows/Win32_System_StationsAndDesktops",
+    "windows/Win32_UI_Input_Ime",
+]
+
+[[test]]
+name = "controls"
+required-features = ["testing"]
+
+[[test]]
+name = "layout"
+required-features = ["testing"]
+
+[[test]]
+name = "window"
+required-features = ["testing"]
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+# Only src/sys may call unsafe Win32 APIs.
+unsafe_code = "deny"
+
+[lints.clippy]
+missing_safety_doc = "deny"
+allow_attributes_without_reason = "deny"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+pedantic = { level = "deny", priority = -1 }
+# Win32 packs signed and unsigned fields into pointer-sized message parameters.
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_sign_loss = "allow"
+# Reserve #[must_use] for values such as builders that do nothing if dropped.
+must_use_candidate = "allow"
+# Product names and Win32 terminology in prose trigger false positives.
+doc_markdown = "allow"
