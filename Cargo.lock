@@ -5,6 +5,8 @@ version = 4
 [[package]]
 name = "ecran"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2a92c4e51eb0b8fe88fd4f1c9d1d6bb8390480bc2708efb9e1e9a269756a2218"
 dependencies = [
  "windows",
 ]
