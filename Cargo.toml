@@ -15,6 +15,8 @@ targets = ["x86_64-pc-windows-msvc", "i686-pc-windows-msvc"]
 all-features = true
 
 [dependencies]
+ecran = { path = "../ecran", default-features = false }
+greenroom = { path = "../greenroom", default-features = false, optional = true }
 windows = { version = "0.62.2", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
@@ -37,7 +39,7 @@ windows = { version = "0.62.2", features = [
 [features]
 # Enable in dev-dependencies for the UI test harness.
 testing = [
-    "windows/Win32_System_StationsAndDesktops",
+    "dep:greenroom",
     "windows/Win32_UI_Input_Ime",
 ]
 

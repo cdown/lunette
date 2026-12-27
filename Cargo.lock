@@ -3,9 +3,25 @@
 version = 4
 
 [[package]]
+name = "ecran"
+version = "0.1.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
+name = "greenroom"
+version = "0.1.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
 name = "lunette"
 version = "0.2.0"
 dependencies = [
+ "ecran",
+ "greenroom",
  "windows",
 ]
 

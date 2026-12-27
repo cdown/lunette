@@ -4,8 +4,7 @@ use std::sync::{Mutex, PoisonError};
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CAPTION_BUTTON_BOUNDS, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
-    COLOR_BTNFACE, GetMonitorInfoW, HBRUSH, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-    MonitorFromWindow, RDW_ALLCHILDREN, RDW_UPDATENOW, RedrawWindow,
+    COLOR_BTNFACE, HBRUSH, RDW_ALLCHILDREN, RDW_UPDATENOW, RedrawWindow,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{
@@ -204,7 +203,8 @@ pub(crate) fn reposition(hwnd: HWND, old_rect: RECT, dragging: bool) {
         left = cursor.x - (cursor.x - old_rect.left) * width / old_width;
         top = cursor.y - (cursor.y - old_rect.top) * height / old_height;
     }
-    if let Some(work) = work_area(hwnd) {
+    if let Ok(display) = ecran::nearest(hwnd) {
+        let work = display.work_area;
         left = left.min(work.right - width).max(work.left);
         top = top.min(work.bottom - height).max(work.top);
     }
@@ -212,27 +212,15 @@ pub(crate) fn reposition(hwnd: HWND, old_rect: RECT, dragging: bool) {
 }
 
 pub(crate) fn centre(hwnd: HWND) {
-    let Some(work) = work_area(hwnd) else {
+    let Ok(display) = ecran::nearest(hwnd) else {
         return;
     };
+    let work = display.work_area;
     let rect = screen_rect(hwnd);
     let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
     let left = work.left + (work.right - work.left - width) / 2;
     let top = work.top + (work.bottom - work.top - height) / 2;
     move_to(hwnd, left.max(work.left), top.max(work.top));
-}
-
-pub(crate) fn work_area(hwnd: HWND) -> Option<RECT> {
-    // SAFETY: Windows checks the window handle.
-    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
-    let mut info = MONITORINFO {
-        cbSize: size_of::<MONITORINFO>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: cbSize matches MONITORINFO and Windows validates the monitor handle.
-    unsafe { GetMonitorInfoW(monitor, &raw mut info) }
-        .as_bool()
-        .then_some(info.rcWork)
 }
 
 fn move_to(hwnd: HWND, left: i32, top: i32) {
