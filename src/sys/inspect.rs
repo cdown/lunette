@@ -144,7 +144,7 @@ pub(crate) fn select_tray_item(hwnd: HWND, index: usize) {
 #[cfg(test)]
 pub(crate) extern "system" fn click_prompt_button(
     dialog: HWND,
-    notification: windows::Win32::UI::Controls::TASKDIALOG_NOTIFICATIONS,
+    notification: u32,
     _: WPARAM,
     _: LPARAM,
     button: isize,
@@ -152,7 +152,7 @@ pub(crate) extern "system" fn click_prompt_button(
     use windows::Win32::Foundation::S_OK;
     use windows::Win32::UI::Controls::{TDM_CLICK_BUTTON, TDN_CREATED};
 
-    if notification == TDN_CREATED {
+    if notification == TDN_CREATED.0 as u32 {
         post_message(dialog, TDM_CLICK_BUTTON.0 as u32, button as usize, 0);
     }
     S_OK
