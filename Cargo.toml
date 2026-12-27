@@ -16,7 +16,7 @@ all-features = true
 
 [dependencies]
 ecran = { version = "0.1.0", default-features = false }
-greenroom = { path = "../greenroom", default-features = false, optional = true }
+greenroom = { version = "0.1.0", default-features = false, optional = true }
 windows = { version = "0.62.2", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",

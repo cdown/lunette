@@ -14,6 +14,8 @@ dependencies = [
 [[package]]
 name = "greenroom"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79959928c5fd1dfff0a9cbbb299cf5fe3cd5ac9d46b1af76decb54c186b42274"
 dependencies = [
  "windows",
 ]
