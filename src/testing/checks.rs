@@ -13,7 +13,7 @@ struct VisibleControl<'a> {
     rect: Rect,
 }
 
-pub(super) fn layout_errors(window: HWND, controls: &[NamedControl]) -> Vec<String> {
+pub(super) fn layout_errors(window: HWND, controls: &[NamedControl], dpi: u32) -> Vec<String> {
     let visible: Vec<VisibleControl> = controls
         .iter()
         .filter_map(|control| {
@@ -26,10 +26,7 @@ pub(super) fn layout_errors(window: HWND, controls: &[NamedControl]) -> Vec<Stri
         .collect();
     let mut problems = out_of_bounds(&visible, inspect::client_size(window));
     problems.extend(overlaps(&visible));
-    problems.extend(clipped_labels(
-        &visible,
-        &Font::message_box(sys::window::dpi(window)),
-    ));
+    problems.extend(clipped_labels(&visible, &Font::message_box(dpi)));
     problems.extend(duplicate_mnemonics(&visible));
     let layout_order: Vec<HWND> = controls
         .iter()
@@ -53,7 +50,18 @@ fn out_of_bounds(controls: &[VisibleControl], window: Size) -> Vec<String> {
     controls
         .iter()
         .filter(|visible| is_outside(visible.rect))
-        .map(|visible| format!("{} is outside the window", visible.control))
+        .map(|visible| {
+            let Rect {
+                x,
+                y,
+                width,
+                height,
+            } = visible.rect;
+            format!(
+                "{} at ({x}, {y}) with size {width}x{height} extends outside the {}x{} window",
+                visible.control, window.width, window.height
+            )
+        })
         .collect()
 }
 
@@ -81,14 +89,19 @@ fn overlaps(controls: &[VisibleControl]) -> Vec<String> {
 }
 
 fn clipped_labels(controls: &[VisibleControl], font: &Font) -> Vec<String> {
-    let fits = |visible: &VisibleControl| {
-        let needed = font.measure_wrapped_text(&visible.control.entry.text(), visible.rect.width);
-        needed.width <= visible.rect.width && needed.height <= visible.rect.height
-    };
     controls
         .iter()
-        .filter(|visible| is_label(&visible.control.entry) && !fits(visible))
-        .map(|visible| format!("{} label is clipped", visible.control))
+        .filter(|visible| is_label(&visible.control.entry))
+        .filter_map(|visible| {
+            let Rect { width, height, .. } = visible.rect;
+            let needed = font.measure_wrapped_text(&visible.control.entry.text(), width);
+            (needed.width > width || needed.height > height).then(|| {
+                format!(
+                    "{} is clipped (needs {}x{}, has {width}x{height})",
+                    visible.control, needed.width, needed.height
+                )
+            })
+        })
         .collect()
 }
 

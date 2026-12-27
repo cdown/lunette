@@ -2,8 +2,8 @@
 
 use lunette::testing::{Harness, Key};
 use lunette::{
-    App, CheckBox, ComboBox, Form, LayoutNode, Panel, Sidebar, TextBox, Ui, Window, column, group,
-    wrapped_text,
+    App, CheckBox, ComboBox, Form, Label, LayoutNode, Panel, Sidebar, TextBox, Ui, Window, column,
+    group, wrapped_text,
 };
 
 struct Settings {
@@ -124,6 +124,29 @@ fn layout_at_multiple_dpis() {
     for dpi in [120, 144, 192, 96] {
         harness.set_dpi(dpi);
     }
+}
+
+#[test]
+#[should_panic(
+    expected = "invalid window layout at 192 DPI\n\"Waiting for a connection\" is clipped (needs"
+)]
+fn clipped_label_reports_layout_dpi_and_dimensions() {
+    struct Status(Label);
+
+    impl App for Status {
+        type Message = ();
+
+        fn layout(&self) -> LayoutNode {
+            column![&self.0]
+        }
+
+        fn handle_message(&mut self, (): (), _: &Window<()>) {}
+    }
+
+    let mut harness = Harness::start(Window::builder("Status"), |ui| Status(ui.label("Ready")));
+    harness.set_dpi(192);
+    harness.app().0.set_text("Waiting for a connection");
+    harness.assert_layout();
 }
 
 #[test]

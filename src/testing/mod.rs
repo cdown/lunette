@@ -110,11 +110,13 @@ impl<A: App> Harness<A> {
         builder: WindowBuilder<A::Message>,
         init: impl FnOnce(&Ui<A::Message>) -> A,
     ) -> Self {
-        sys::desktop::use_test_desktop().expect("failed to switch to test desktop");
+        sys::desktop::use_test_desktop()
+            .unwrap_or_else(|err| panic!("failed to switch to the test desktop ({err})"));
         prompts::start();
         // A new thread can inherit a held Shift key, reversing tab order.
         inspect::hold_shift(false);
-        let running = AppWindow::start(builder, init).expect("failed to create test window");
+        let running = AppWindow::start(builder, init)
+            .unwrap_or_else(|err| panic!("failed to create the test window ({err})"));
         let mut harness = Self { running };
         harness.run_until_idle();
         harness.assert_layout();
@@ -127,9 +129,14 @@ impl<A: App> Harness<A> {
     /// # Panics
     ///
     /// Propagates application panics and panics on message loop errors.
+    #[track_caller]
     pub fn run_until_idle(&mut self) {
-        while self.running.pump_once(false).expect("message loop failed") == PumpResult::Dispatched
-        {
+        loop {
+            match self.running.pump_once(false) {
+                Ok(PumpResult::Dispatched) => {}
+                Ok(PumpResult::Idle | PumpResult::Quit) => return,
+                Err(err) => panic!("failed to process window messages ({err})"),
+            }
         }
     }
 
@@ -315,10 +322,12 @@ impl<A: App> Harness<A> {
         let Some(window) = self.window().hwnd() else {
             return;
         };
-        let problems = checks::layout_errors(window, &self.controls());
+        // set_dpi changes the layout without moving the window to another monitor.
+        let dpi = self.window().state().dpi();
+        let problems = checks::layout_errors(window, &self.controls(), dpi);
         assert!(
             problems.is_empty(),
-            "invalid window layout:\n{}",
+            "invalid window layout at {dpi} DPI\n{}",
             problems.join("\n")
         );
     }
