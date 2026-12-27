@@ -63,7 +63,7 @@ fn run_returns_app_after_close() {
 }
 
 #[test]
-fn post_during_handler_preserves_fifo() {
+fn posting_from_handler_preserves_message_order() {
     let mut harness = start(builder());
     harness.window().post_message("post");
     harness.window().post_message("already waiting");
@@ -72,7 +72,7 @@ fn post_during_handler_preserves_fifo() {
 }
 
 #[test]
-fn intercept_close() {
+fn intercept_close_request_keeps_window_open() {
     let mut harness = start(builder().on_close_request("closing"));
     harness.window().request_close();
     harness.run_until_idle();
@@ -88,7 +88,7 @@ fn intercept_minimise() {
 }
 
 #[test]
-fn tray_click_and_menu() {
+fn tray_click_and_menu_send_messages() {
     let tray = TrayIcon::new("lunette test")
         .on_click("clicked")
         .menu_item("&Pause", "pause")
@@ -111,13 +111,13 @@ fn hide_and_show() {
 }
 
 #[test]
-fn single_instance_request() {
+fn second_instance_can_contact_a_live_window() {
     let name = format!("lunette-test-{}", std::process::id());
     let InstanceClaim::Acquired(instance) = Instance::claim(&name) else {
-        panic!("initial instance claim failed");
+        panic!("failed to claim {name:?} for the first instance");
     };
     let InstanceClaim::Unavailable(first) = Instance::claim(&name) else {
-        panic!("second instance acquired the lock");
+        panic!("second instance acquired {name:?}");
     };
     let on_request = |code| if code == 1 { "show" } else { "unknown" };
     let mut harness = start(builder().single_instance(instance, on_request));
@@ -138,7 +138,7 @@ fn initial_power_plan_notification() {
 }
 
 #[test]
-fn prompt_responses() {
+fn answer_and_cancel_prompts() {
     let mut harness = start(builder());
     harness.answer_prompts(|prompt| match prompt.text.as_str() {
         "Really?" => Some("Yes".to_owned()),
@@ -153,7 +153,7 @@ fn prompt_responses() {
 
 #[test]
 #[should_panic(expected = "unhandled prompt")]
-fn unhandled_prompt_panics() {
+fn reject_unhandled_prompt() {
     let mut harness = start(builder());
     harness.window().post_message("ask");
     harness.run_until_idle();

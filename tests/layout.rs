@@ -62,7 +62,10 @@ fn tab_follows_layout_order() {
         assert!(harness.has_focus(name), "expected focus on {name:?}");
         harness.press(Key::Tab);
     }
-    assert!(harness.has_focus("Pages"), "Tab did not wrap");
+    assert!(
+        harness.has_focus("Pages"),
+        "Tab did not return to the first control"
+    );
     harness.press_shifted(Key::Tab);
     assert!(harness.has_focus("Smooth gradients"));
 }
@@ -75,7 +78,7 @@ fn label_mnemonic_focuses_field() {
 }
 
 #[test]
-fn disable_panel_children() {
+fn disabling_panel_disables_its_children() {
     let harness = start();
     harness.app().advanced.set_enabled(false);
     for name in ["Advanced", "Filter", "Smooth gradients"] {
@@ -85,7 +88,7 @@ fn disable_panel_children() {
 }
 
 #[test]
-fn disable_panel_before_layout() {
+fn panel_stays_disabled_after_layout() {
     let harness = Harness::start(Window::builder("Settings"), |ui| {
         let settings = Settings::new(ui);
         settings.advanced.set_enabled(false);
@@ -119,7 +122,7 @@ fn hidden_page_rejects_input() {
 }
 
 #[test]
-fn layout_at_multiple_dpis() {
+fn layout_survives_dpi_changes() {
     let mut harness = start();
     for dpi in [120, 144, 192, 96] {
         harness.set_dpi(dpi);
@@ -151,7 +154,7 @@ fn clipped_label_reports_layout_dpi_and_dimensions() {
 
 #[test]
 #[should_panic(expected = "duplicate mnemonic Alt+S")]
-fn duplicate_mnemonics() {
+fn reject_duplicate_mnemonics() {
     struct Clash;
 
     impl App for Clash {

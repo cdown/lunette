@@ -40,13 +40,14 @@ mod tests {
     use super::Icon;
 
     #[test]
-    fn load_icon_from_renamed_executable() {
-        let system = std::env::var("SystemRoot").unwrap();
+    fn load_icon_from_renamed_executable() -> Result<(), Box<dyn std::error::Error>> {
+        let system = std::env::var("SystemRoot")?;
         let renamed = std::env::temp_dir().join(format!("lunette-{}.backup", std::process::id()));
-        std::fs::copy(format!(r"{system}\System32\notepad.exe"), &renamed).unwrap();
+        std::fs::copy(format!(r"{system}\System32\notepad.exe"), &renamed)?;
         let icon = Icon::from_file(&renamed, 0).load(96);
-        std::fs::remove_file(&renamed).unwrap();
-        assert!(icon.is_some());
+        std::fs::remove_file(&renamed)?;
+        assert!(icon.is_some(), "failed to load the icon from {renamed:?}");
         assert!(Icon::from_file(renamed, 0).load(96).is_none());
+        Ok(())
     }
 }

@@ -162,13 +162,13 @@ fn group_padding_and_title() {
     let layout = TestLayout::new();
     let placed = layout.arrange(group("Display", layout.block(200, 20)), None);
     let [frame, inside] = placed[..] else {
-        panic!("{placed:?}");
+        panic!("expected a group frame and its contents, got {placed:?}");
     };
     assert_eq!(frame.width, 218);
     assert_eq!(inside.x, 9);
     assert!(
         inside.y > layout.font.line_height(),
-        "group contents overlap title"
+        "group contents at {inside:?} overlap the title"
     );
     assert_eq!(frame.height, inside.y + 20 + 9);
 }

@@ -101,7 +101,7 @@ fn start() -> Harness<Settings> {
 }
 
 #[test]
-fn button_click() {
+fn button_click_sends_message() {
     let mut harness = start();
     harness.click("Save");
     assert_eq!(harness.messages(), [Msg::Save]);
@@ -124,7 +124,7 @@ fn disabled_default_ignores_enter() {
 }
 
 #[test]
-fn check_box_toggle() {
+fn check_box_notifies_on_each_toggle() {
     let mut harness = start();
     harness.click("Turbo");
     assert!(harness.app().turbo.is_checked());
@@ -134,7 +134,7 @@ fn check_box_toggle() {
 }
 
 #[test]
-fn tri_state_click_preserves_state() {
+fn tri_state_click_preserves_indeterminate_state() {
     let mut harness = start();
     harness.app().all_fixes.set_state(None);
     harness.click("All fixes");
@@ -143,7 +143,7 @@ fn tri_state_click_preserves_state() {
 }
 
 #[test]
-fn radio_mouse_and_keyboard_selection() {
+fn select_radio_button_by_mouse_and_keyboard() {
     let mut harness = start();
     harness.click("Low");
     assert_eq!(harness.app().quality.value(), Some(Quality::Low));
@@ -173,18 +173,18 @@ fn combo_box_preserves_selection_by_value() {
 }
 
 #[test]
-fn text_length_limit() {
+fn text_box_enforces_length_limit() {
     let mut harness = start();
     harness.type_text("Name", "Jaguar warrior");
     assert_eq!(harness.app().name.text(), "Jaguar");
 }
 
 #[test]
-fn decimal_separator() {
+fn number_box_accepts_decimal_comma() {
     let mut harness = start();
     for (typed, value) in [("7", Some(7.0)), (",5", Some(7.5)), ("x", None)] {
         harness.type_text("Field of view", typed);
-        assert_eq!(harness.app().fov.value(), value);
+        assert_eq!(harness.app().fov.value(), value, "after typing {typed:?}");
     }
 }
 
@@ -204,9 +204,9 @@ fn spin_box_clamps_to_range() {
     let mut values = Vec::new();
     for key in [Key::Up, Key::Up, Key::Down] {
         harness.press(key);
-        values.push(fps.value().unwrap());
+        values.push(fps.value());
     }
-    assert_eq!(values, [995, 1000, 990]);
+    assert_eq!(values, [Some(995), Some(1000), Some(990)]);
 }
 
 #[test]
@@ -242,7 +242,7 @@ fn programmatic_changes_skip_notifications() {
 
 #[test]
 #[should_panic(expected = "message type")]
-fn mismatched_message_type_panics() {
+fn reject_mismatched_message_type() {
     Harness::start(Window::builder("Settings"), |ui| {
         let settings = Settings::new(ui);
         let _ = settings.cancel.clone().on_click("not a Msg");

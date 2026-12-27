@@ -107,15 +107,21 @@ mod tests {
             let class = entry.class.name;
             let brightness = inspect::brightness(entry.hwnd().unwrap());
             let median = brightness[brightness.len() / 2];
-            assert!(median < 80, "{class} median brightness {median}");
+            assert!(
+                median < 80,
+                "{class} background too bright (median {median})"
+            );
             if class == "EDIT" {
                 continue;
             }
             let text = brightness[brightness.len() - 1];
             if entry.is_enabled() {
-                assert!(text > 220, "{class} text brightness {text}");
+                assert!(text > 220, "{class} text too dark (brightness {text})");
             } else {
-                assert!(text < 160, "disabled {class} text brightness {text}");
+                assert!(
+                    text < 160,
+                    "disabled {class} text too bright (brightness {text})"
+                );
             }
         }
     }
