@@ -3,11 +3,13 @@ use windows::Win32::UI::Controls::{
     TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TASKDIALOGCONFIG_0, TD_INFORMATION_ICON, TD_WARNING_ICON,
     TDF_ALLOW_DIALOG_CANCELLATION, TaskDialogIndirect,
 };
+#[cfg(all(test, feature = "testing"))]
+use windows::Win32::UI::WindowsAndMessaging::IDCANCEL;
 use windows::Win32::UI::WindowsAndMessaging::{MESSAGEBOX_RESULT, MESSAGEBOX_STYLE, MessageBoxW};
 use windows::core::{HSTRING, PCWSTR};
 
 // Reserve lower IDs for standard buttons such as IDOK.
-pub(crate) const FIRST_BUTTON: i32 = 100;
+const FIRST_BUTTON: i32 = 100;
 
 pub(crate) fn message_box(
     owner: Option<HWND>,
@@ -32,6 +34,7 @@ pub(crate) fn task_dialog(
     text: &str,
     icon: TaskIcon,
     buttons: &[String],
+    #[cfg(all(test, feature = "testing"))] test_button: Option<usize>,
 ) -> Option<usize> {
     let [title, heading, text] = [title, heading, text].map(HSTRING::from);
     let labels: Vec<HSTRING> = buttons.iter().map(HSTRING::from).collect();
@@ -63,6 +66,10 @@ pub(crate) fn task_dialog(
             buttons.as_ptr()
         },
         nDefaultButton: FIRST_BUTTON,
+        #[cfg(all(test, feature = "testing"))]
+        pfCallback: Some(super::inspect::click_prompt_button),
+        #[cfg(all(test, feature = "testing"))]
+        lpCallbackData: test_button.map_or(IDCANCEL.0, |i| buttons[i].nButtonID) as isize,
         ..Default::default()
     };
     let mut pressed = 0;

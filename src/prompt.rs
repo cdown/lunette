@@ -124,6 +124,8 @@ pub struct Prompt<T> {
     icon: sys::prompt::TaskIcon,
     labels: Vec<String>,
     values: Vec<T>,
+    #[cfg(all(test, feature = "testing"))]
+    test_button: Option<usize>,
 }
 
 /// Prepare a dialog with the given heading and no owner window. Add a [`button`](Prompt::button)
@@ -143,6 +145,8 @@ pub fn prompt<T>(heading: impl Into<String>) -> Prompt<T> {
         icon: sys::prompt::TaskIcon::None,
         labels: Vec::new(),
         values: Vec::new(),
+        #[cfg(all(test, feature = "testing"))]
+        test_button: None,
     }
 }
 
@@ -202,6 +206,8 @@ impl<T> Prompt<T> {
             &self.text,
             self.icon,
             &self.labels,
+            #[cfg(all(test, feature = "testing"))]
+            self.test_button,
         )
     }
 }
@@ -234,18 +240,15 @@ mod tests {
     fn prompt_button_value_and_cancellation() {
         sys::desktop::use_test_desktop().unwrap();
         let ask = |button| {
-            let title = format!("lunette test {button:?}");
-            let user = sys::inspect::answer_task_dialog(&title, button);
-            let answer = prompt("It crashed last time.")
-                .title(title)
+            let mut dialog = prompt("It crashed last time.")
                 .text("Would you like to report it?")
                 .information()
                 .button("report", "Report it")
-                .button("skip", "Not now")
-                .show();
-            user.join().unwrap();
-            answer
+                .button("skip", "Not now");
+            dialog.test_button = button;
+            dialog.show()
         };
+        assert_eq!(ask(Some(0)), Some("report"));
         assert_eq!(ask(Some(1)), Some("skip"));
         assert_eq!(ask(None), None);
     }

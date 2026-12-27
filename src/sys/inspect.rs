@@ -158,22 +158,20 @@ pub(crate) fn choose_from_menu(index: usize, show: impl FnOnce()) {
 }
 
 #[cfg(test)]
-pub(crate) fn answer_task_dialog(title: &str, button: Option<usize>) -> thread::JoinHandle<()> {
-    use windows::Win32::UI::Controls::TDM_CLICK_BUTTON;
-    use windows::Win32::UI::WindowsAndMessaging::IDCANCEL;
-    use windows::core::HSTRING;
-    let title = HSTRING::from(title);
-    thread::spawn(move || {
-        let dialog = wait_for("task dialog", || {
-            // SAFETY: The class name is static, and the title lives until the call returns.
-            unsafe { FindWindowW(w!("#32770"), &title) }.ok()
-        });
-        let id = match button {
-            Some(index) => sys::prompt::FIRST_BUTTON + index as i32,
-            None => IDCANCEL.0,
-        };
-        send(dialog, TDM_CLICK_BUTTON.0 as u32, id as usize, 0);
-    })
+pub(crate) extern "system" fn click_prompt_button(
+    dialog: HWND,
+    notification: windows::Win32::UI::Controls::TASKDIALOG_NOTIFICATIONS,
+    _: WPARAM,
+    _: LPARAM,
+    button: isize,
+) -> windows::core::HRESULT {
+    use windows::Win32::Foundation::S_OK;
+    use windows::Win32::UI::Controls::{TDM_CLICK_BUTTON, TDN_CREATED};
+
+    if notification == TDN_CREATED {
+        post_message(dialog, TDM_CLICK_BUTTON.0 as u32, button as usize, 0);
+    }
+    S_OK
 }
 
 fn wait_for<T>(what: &str, find: impl Fn() -> Option<T>) -> T {
