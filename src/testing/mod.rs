@@ -46,7 +46,6 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_RIGHT, VK_SPACE, VK_TAB, VK_UP,
 };
 use windows::Win32::UI::Shell::NIN_SELECT;
-use windows::Win32::UI::WindowsAndMessaging::WM_CONTEXTMENU;
 
 use crate::app::App;
 use crate::control::Entry;
@@ -270,8 +269,7 @@ impl<A: App> Harness<A> {
     #[track_caller]
     pub fn select_tray_item(&mut self, item: &str) {
         let index = label_index(&self.tray_menu_labels(), item);
-        let window = self.hwnd();
-        inspect::choose_from_menu(index, || inspect::tray_event(window, WM_CONTEXTMENU));
+        inspect::select_tray_item(self.hwnd(), index);
         self.run_until_idle();
     }
 

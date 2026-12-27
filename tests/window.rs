@@ -95,8 +95,9 @@ fn tray_click_and_menu() {
         .menu_item("E&xit", "exit");
     let mut harness = start(builder().tray_icon(tray));
     harness.click_tray_icon();
+    harness.select_tray_item("Pause");
     harness.select_tray_item("Exit");
-    assert_eq!(harness.messages(), ["clicked", "exit"]);
+    assert_eq!(harness.messages(), ["clicked", "pause", "exit"]);
 }
 
 #[test]

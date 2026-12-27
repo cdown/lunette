@@ -1,19 +1,14 @@
-use std::sync::{Mutex, PoisonError};
-use std::thread;
-use std::time::{Duration, Instant};
-
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::MapWindowPoints;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetFocus, SetFocus, SetKeyboardState, VIRTUAL_KEY, VK_DOWN, VK_RETURN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    BM_CLICK, CB_SETCURSEL, CBN_SELCHANGE, FindWindowW, GW_CHILD, GW_HWNDNEXT, GetClientRect,
-    GetDlgCtrlID, GetParent, GetWindow, GetWindowRect, LB_SETCURSEL, LBN_SELCHANGE, PostMessageW,
-    SC_MINIMIZE, WM_CHAR, WM_COMMAND, WM_DPICHANGED, WM_KEYDOWN, WM_KEYUP, WM_SYSCHAR,
+    BM_CLICK, CB_SETCURSEL, CBN_SELCHANGE, GW_CHILD, GW_HWNDNEXT, GetClientRect, GetDlgCtrlID,
+    GetParent, GetWindow, GetWindowRect, LB_SETCURSEL, LBN_SELCHANGE, PostMessageW, SC_MINIMIZE,
+    WM_CHAR, WM_COMMAND, WM_CONTEXTMENU, WM_DPICHANGED, WM_KEYDOWN, WM_KEYUP, WM_SYSCHAR,
     WM_SYSCOMMAND,
 };
-use windows::core::w;
 
 use crate::layout::{Rect, Size};
 use crate::sys;
@@ -137,24 +132,13 @@ pub(crate) fn tray_event(hwnd: HWND, event: u32) {
     send(hwnd, sys::tray::CALLBACK, 0, (icon | event) as isize);
 }
 
-// TrackPopupMenuEx blocks, so send keystrokes from a second thread. Serialise tests since
-// FindWindowW only identifies the menu by class.
-pub(crate) fn choose_from_menu(index: usize, show: impl FnOnce()) {
-    static MENU_LOCK: Mutex<()> = Mutex::new(());
-    let _guard = MENU_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    let input_thread = thread::spawn(move || {
-        let menu = wait_for("menu", || {
-            // SAFETY: The class name is static.
-            let menu = unsafe { FindWindowW(w!("#32768"), None) }.ok()?;
-            sys::window::is_visible(menu).then_some(menu)
-        });
-        for _ in 0..=index {
-            press_key(menu, VK_DOWN);
-        }
-        press_key(menu, VK_RETURN);
-    });
-    show();
-    input_thread.join().expect("menu input thread panicked");
+pub(crate) fn select_tray_item(hwnd: HWND, index: usize) {
+    // TrackPopupMenuEx runs its own message loop on this thread.
+    for _ in 0..=index {
+        press_key(hwnd, VK_DOWN);
+    }
+    press_key(hwnd, VK_RETURN);
+    tray_event(hwnd, WM_CONTEXTMENU);
 }
 
 #[cfg(test)]
@@ -172,17 +156,6 @@ pub(crate) extern "system" fn click_prompt_button(
         post_message(dialog, TDM_CLICK_BUTTON.0 as u32, button as usize, 0);
     }
     S_OK
-}
-
-fn wait_for<T>(what: &str, find: impl Fn() -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    loop {
-        if let Some(found) = find() {
-            return found;
-        }
-        assert!(Instant::now() < deadline, "timed out waiting for {what}");
-        thread::sleep(Duration::from_millis(5));
-    }
 }
 
 // Sorted pixel brightness, from 0 to 255.
