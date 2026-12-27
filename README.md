@@ -50,7 +50,11 @@ impl App for Settings {
         match message {
             Msg::Changed => self.apply.set_enabled(true),
             Msg::Apply => {
-                println!("{} {:?}", self.turbo.is_checked(), self.speed.value());
+                let turbo = if self.turbo.is_checked() { "on" } else { "off" };
+                println!("turbo boost {turbo}");
+                if let Some(mhz) = self.speed.value() {
+                    println!("maximum speed {mhz} MHz");
+                }
                 self.apply.set_enabled(false);
             }
         }

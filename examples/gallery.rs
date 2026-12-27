@@ -9,7 +9,7 @@ use lunette::{
     row, spacer, wrapped_text,
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Fullscreen,
     Windowed,
@@ -64,8 +64,8 @@ impl Gallery {
         );
         size.select(&(1280, 720));
         let renderer = ui.combo_box().on_change(Msg::RendererChanged);
-        renderer.set_items([("d3d12", "Direct3D 12"), ("software", "Software")]);
-        renderer.select(&"d3d12");
+        renderer.set_items(["Direct3D 12", "Software"].map(|name| (name, name)));
+        renderer.select(&"Direct3D 12");
         let mode = ui
             .radio_group([
                 (Mode::Fullscreen, "&Fullscreen"),
@@ -87,7 +87,7 @@ impl Gallery {
                 .map(|(index, &(value, text))| (value, text, index % 2 == 0)),
         );
         let log = ui.text_view().height_in_lines(4);
-        log.set_text("Starting the game\nLoading 01_NYC_UNATCOIsland\n  took 1.2 seconds");
+        log.set_text("starting the game\nloading 01_NYC_UNATCOIsland\nloaded map in 1.2 seconds");
         let gallery = Self {
             pages: ui.sidebar(["Settings", "Lists", "Layout"]),
             turbo: ui.check_box("T&urbo boost"),
@@ -126,19 +126,28 @@ impl Gallery {
 
     fn status_text(&self, message: &Msg) -> String {
         match message {
-            Msg::ModeChanged => format!("{:?}", self.mode.value().unwrap_or(Mode::Windowed)),
-            Msg::RendererChanged => {
-                format!("The {} renderer", self.renderer.value().unwrap_or_default())
-            }
+            Msg::ModeChanged => match self.mode.value() {
+                Some(Mode::Fullscreen) => "Fullscreen".to_owned(),
+                Some(Mode::Windowed) => "Windowed".to_owned(),
+                None => "No display mode selected".to_owned(),
+            },
+            Msg::RendererChanged => match self.renderer.value() {
+                Some(renderer) => format!("Using the {renderer} renderer"),
+                None => "No renderer selected".to_owned(),
+            },
             Msg::FpsChanged => match self.fps.value() {
                 Some(fps) => format!("{fps} frames a second"),
-                None => "The frame limit isn't a number".to_owned(),
+                None => "Enter a whole number for the frame limit".to_owned(),
             },
             Msg::NameChanged => format!("Name: {}", self.name.text()),
             Msg::FixToggled(fix, checked) => {
                 format!("{fix} {}", if *checked { "on" } else { "off" })
             }
-            Msg::ToggleAllFixes => "Changed all of the fixes".to_owned(),
+            Msg::ToggleAllFixes => match self.all_fixes.state() {
+                Some(true) => "Enabled all fixes".to_owned(),
+                Some(false) => "Disabled all fixes".to_owned(),
+                None => "Some fixes enabled".to_owned(),
+            },
             Msg::FixSelected(fix) => format!("{fix} selected"),
             Msg::CopyLog => "Copied the log".to_owned(),
             Msg::Close => "Closing".to_owned(),
